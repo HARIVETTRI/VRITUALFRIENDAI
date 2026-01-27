@@ -16,24 +16,18 @@ export default function ChatScreen() {
 
   useEffect(() => {
     if (!user) return;
-    const q = query(collection(db, "users", user.uid, "messages"), orderBy("timestamp"));
+    const convoRef = collection(db, "users", user.uid, "convo");
+    const q = query(convoRef, orderBy("timestamp"));
     const unsub = onSnapshot(q, (snap) => {
       setMessages(snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
     });
-    // Only run emotion detection and AI message if there are no messages yet
-    (async () => {
-      const msgSnap = await collection(db, "users", user.uid, "messages").get();
-      if (msgSnap.size === 0) {
-        await detectEmotionAndInit();
-      }
-    })();
     checkInactivityAndSendMessage();
     return () => unsub();
   }, [user]);
 
   const sendMessage = async () => {
     if (!input.trim()) return;
-    await addDoc(collection(db, "users", user.uid, "messages"), {
+    await addDoc(collection(db, "users", user.uid, "convo"), {
       sender: "user",
       text: input,
       timestamp: serverTimestamp(),

@@ -1,6 +1,6 @@
+
 import { db } from "../../firebaseConfig";
-import { doc, updateDoc, setDoc, collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { auth } from "../../firebaseConfig";
+import { doc, updateDoc, setDoc, collection, addDoc, serverTimestamp, getDocs } from "firebase/firestore";
 
 const EMOTIONS = ["happy", "sad", "neutral", "stressed"];
 
@@ -9,21 +9,24 @@ function mockDetectEmotion() {
   return EMOTIONS[Math.floor(Math.random() * EMOTIONS.length)];
 }
 
-export const detectEmotionAndInit = async () => {
-  const user = auth.currentUser;
-  if (!user) return;
+export const detectEmotionAndInit = async (uid) => {
+  if (!uid) return;
+  const userRef = doc(db, "users", uid);
+  const convoRef = collection(db, "users", uid, "convo");
+  // Only run if no conversation exists
+  const convoSnap = await getDocs(convoRef);
+  if (!convoSnap.empty) return;
   const emotion = mockDetectEmotion();
-  const userRef = doc(db, "users", user.uid);
   await updateDoc(userRef, {
     lastEmotion: emotion,
     lastActive: new Date().toISOString(),
   });
-  await addDoc(collection(db, "users", user.uid, "emotions"), {
+  await addDoc(collection(db, "users", uid, "emotions"), {
     emotion,
     timestamp: serverTimestamp(),
   });
-  // Insert AI's first message in chat
-  await addDoc(collection(db, "users", user.uid, "messages"), {
+  // Insert AI's first message in convo subcollection
+  await addDoc(convoRef, {
     sender: "ai",
     text: getAIMessageForEmotion(emotion),
     emotion,
