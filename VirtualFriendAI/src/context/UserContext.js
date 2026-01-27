@@ -20,6 +20,7 @@ export const UserProvider = ({ children }) => {
             email: firebaseUser.email,
             lastActive: new Date().toISOString(),
             lastEmotion: "neutral",
+            createdAt: new Date().toISOString(),
           });
           snap = await getDoc(userRef);
         }

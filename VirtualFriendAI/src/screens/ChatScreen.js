@@ -6,6 +6,7 @@ import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp } from 
 import ChatBubble from "../components/ChatBubble";
 import { updateLastActive } from "../services/activityService";
 import { checkInactivityAndSendMessage } from "../utils/inactivityChecker";
+import { detectEmotionAndInit } from "../services/emotionService";
 
 export default function ChatScreen() {
   const { user, userData } = useContext(UserContext);
@@ -19,6 +20,13 @@ export default function ChatScreen() {
     const unsub = onSnapshot(q, (snap) => {
       setMessages(snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
     });
+    // Only run emotion detection and AI message if there are no messages yet
+    (async () => {
+      const msgSnap = await collection(db, "users", user.uid, "messages").get();
+      if (msgSnap.size === 0) {
+        await detectEmotionAndInit();
+      }
+    })();
     checkInactivityAndSendMessage();
     return () => unsub();
   }, [user]);
